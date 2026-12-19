@@ -1,0 +1,10 @@
+build/
+build-*/
+demos/
+*.wav
+.vs/
+.vscode/
+CMakeUserPresets.json
+*.user
+*.suo
+*.log

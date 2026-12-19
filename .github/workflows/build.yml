@@ -1,0 +1,73 @@
+name: Build and Test RotoGate
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  windows-vst3:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure CMake (MSVC 2022 x64)
+        run: >
+          cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+          -DROTOGATE_BUILD_PLUGIN=ON
+          -DROTOGATE_BUILD_TESTS=ON
+          -DROTOGATE_BUILD_RENDER=ON
+
+      - name: Build Release
+        run: cmake --build build --config Release --parallel
+
+      - name: Run Catch2 Tests
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Run pluginval (strictness 5, advisory 10)
+        shell: pwsh
+        run: ./scripts/validate.ps1 -PluginPath "build/RotoGate_artefacts/Release/VST3/RotoGate.vst3" -Strictness 5 -TryLevel10
+
+      - name: Render demo WAVs
+        shell: pwsh
+        run: ./scripts/render_demos.ps1 -Renderer "build/Release/rotogate_render.exe"
+
+      - name: Upload RotoGate.vst3 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RotoGate-Windows-x64-VST3
+          path: |
+            build/RotoGate_artefacts/Release/VST3/RotoGate.vst3
+            docs/TEST_REPORT.md
+
+      - name: Upload Demo WAVs
+        uses: actions/upload-artifact@v4
+        with:
+          name: RotoGate-Demos
+          path: demos/*.wav
+
+  linux-core:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
+
+      - name: Configure CMake (core + tests + renderer only)
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DROTOGATE_BUILD_PLUGIN=OFF
+          -DROTOGATE_BUILD_TESTS=ON
+          -DROTOGATE_BUILD_RENDER=ON
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Run Catch2 Tests
+        run: ctest --test-dir build --output-on-failure
