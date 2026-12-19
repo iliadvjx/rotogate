@@ -11,7 +11,8 @@ namespace rotogate
 // - Bars beyond seq_steps are greyed out.
 // - Click/drag edits seq_step_01..32 with begin/endChangeGesture.
 // - Current playing step highlighted via atomic updated by the audio thread.
-class StepGrid : public juce::Component
+class StepGrid : public juce::Component,
+                 public juce::SettableTooltipClient
 {
 public:
     StepGrid(juce::AudioProcessorValueTreeState& state,

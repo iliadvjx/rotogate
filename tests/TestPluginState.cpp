@@ -8,6 +8,7 @@
 
 TEST_CASE("T14: Plugin state save/restore produces bit-identical output", "[T14][plugin]")
 {
+    juce::ScopedJuceInitialiser_GUI guiInit;
     constexpr double fs = 48000.0;
     constexpr int block = 256;
 

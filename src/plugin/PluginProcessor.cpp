@@ -33,6 +33,11 @@ RotoGateAudioProcessor::~RotoGateAudioProcessor()
     }
 }
 
+const juce::String RotoGateAudioProcessor::getName() const
+{
+    return JucePlugin_Name;
+}
+
 bool RotoGateAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
 {
     const auto mainIn = layouts.getMainInputChannelSet();

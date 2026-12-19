@@ -147,8 +147,19 @@ if(ROTOGATE_BUILD_TESTS)
     )
 
     if(ROTOGATE_BUILD_PLUGIN)
-        target_compile_definitions(rotogate_tests PRIVATE ROTOGATE_HAS_PLUGIN=1)
-        target_link_libraries(rotogate_tests PRIVATE RotoGate)
+        target_compile_definitions(rotogate_tests PRIVATE
+            ROTOGATE_HAS_PLUGIN=1
+            JUCE_WEB_BROWSER=0
+            JUCE_USE_CURL=0
+            JUCE_VST3_CAN_REPLACE_VST2=0
+        )
+        target_link_libraries(rotogate_tests PRIVATE
+            RotoGate
+            juce::juce_audio_utils
+            juce::juce_audio_processors
+            juce::juce_gui_basics
+            juce::juce_dsp
+        )
         target_sources(rotogate_tests PRIVATE tests/TestPluginState.cpp)
     endif()
 
