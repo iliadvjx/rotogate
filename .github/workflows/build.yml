@@ -14,9 +14,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Configure CMake (MSVC 2022 x64)
+      - name: Configure CMake (MSVC x64)
         run: >
-          cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+          cmake -S . -B build -A x64
           -DROTOGATE_BUILD_PLUGIN=ON
           -DROTOGATE_BUILD_TESTS=ON
           -DROTOGATE_BUILD_RENDER=ON
