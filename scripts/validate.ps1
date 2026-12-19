@@ -15,12 +15,14 @@ if (-not (Test-Path $PluginPath)) {
     exit 1
 }
 
+$fullPluginPath = (Resolve-Path $PluginPath).Path
+
 $pluginval = Get-Command pluginval -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
 if (-not $pluginval) {
     $localDir = Join-Path $PSScriptRoot "..\build\tools"
     $localExe = Join-Path $localDir "pluginval.exe"
     if (Test-Path $localExe) {
-        $pluginval = $localExe
+        $pluginval = (Resolve-Path $localExe).Path
     } else {
         Write-Host "pluginval not found; downloading latest release from Tracktion/pluginval..."
         New-Item -ItemType Directory -Force -Path $localDir | Out-Null
@@ -39,17 +41,43 @@ if (-not $pluginval) {
 }
 
 Write-Host "Using pluginval: $pluginval"
-$helpOut = (& $pluginval --help 2>&1) -join "`n"
-$useLegacyFlag = $helpOut -match "--validate\b"
+
+function Run-PluginvalCapture([string[]]$ArgsList) {
+    $tmpOut = [System.IO.Path]::GetTempFileName()
+    $tmpErr = [System.IO.Path]::GetTempFileName()
+    try {
+        # pluginval.exe on Windows is a GUI-subsystem binary, so use Start-Process -Wait
+        # with redirected stdout/stderr to synchronously capture output and the real ExitCode.
+        $proc = Start-Process -FilePath $pluginval `
+            -ArgumentList $ArgsList `
+            -NoNewWindow -Wait -PassThru `
+            -RedirectStandardOutput $tmpOut `
+            -RedirectStandardError $tmpErr
+
+        $outText = Get-Content -Path $tmpOut -Raw -ErrorAction SilentlyContinue
+        $errText = Get-Content -Path $tmpErr -Raw -ErrorAction SilentlyContinue
+        if ($outText) { Write-Host $outText.TrimEnd() }
+        if ($errText) { Write-Host $errText.TrimEnd() }
+        return @{
+            ExitCode = [int]$proc.ExitCode
+            Output   = "$outText`n$errText"
+        }
+    } finally {
+        Remove-Item -Force -ErrorAction SilentlyContinue $tmpOut, $tmpErr
+    }
+}
+
+$helpRes = Run-PluginvalCapture @("--help")
+$useLegacyFlag = $helpRes.Output -match "--validate\b"
 
 function Invoke-Pluginval([int]$level) {
-    Write-Host "Running pluginval strictness level $level on $PluginPath ..."
+    Write-Host "Running pluginval strictness level $level on $fullPluginPath ..."
     if ($useLegacyFlag) {
-        & $pluginval --strictness-level $level --validate $PluginPath
+        $res = Run-PluginvalCapture @("--strictness-level", "$level", "--validate-in-process", "--validate", "`"$fullPluginPath`"")
     } else {
-        & $pluginval validate --strictness-level $level $PluginPath
+        $res = Run-PluginvalCapture @("validate", "--strictness-level", "$level", "--validate-in-process", "`"$fullPluginPath`"")
     }
-    return $LASTEXITCODE
+    return [int]$res.ExitCode
 }
 
 $code = Invoke-Pluginval $Strictness
